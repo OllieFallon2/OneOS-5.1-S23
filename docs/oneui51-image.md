@@ -267,6 +267,29 @@ Fix: busybox is run as `/proc/$$/root$BB`, which resolves through the return scr
 target namespace, with `$BB` as the fallback. `kill_ns` now waits only on the pids it killed, up to 5 s, and
 counts a zombie as gone. Tested: return with Gallery in the background, in place, no reboot.
 
+## Security HALs started on first use: system_server abort (0.1.7, 2026-12-13)
+
+A session started at 00:23, right after a phone boot, returned to One UI 9 by itself at 03:44
+(`auto_return.log`: "guest zygote/system_server gone for 30s"). No reboot: the return was clean, and its kill
+loop was the first to thaw v1-frozen apps ("Thawed 5 process(es)"). The guest's system_server had aborted at
+03:44:12 in a binder thread: `IcccManagerService.getDeviceInfo` -> JNI `iccc_device_info` ->
+`hidl_comm_iccc_client.so` `TZ_ICCC_device_info` -> `return_status::assertOk`, "Failed HIDL return status not
+checked" (a transport error on an unchecked HIDL return aborts). Memory was fine all night (0.1.6).
+
+One UI 9's `vendor.samsung.hardware.tlc.iccc@1.0-service` (`icccserv`) is `interface ... disabled oneshot`: init
+starts it on the first lookup. It has no LazyServiceRegistrar, so once up it stays up. The switch's baseline props
+had no `init.svc.icccserv` (never started since boot), and the running instance started at 03:44:10,
+`ro.boottime.icccserv` 12705 s: started for the guest's first ICCC call of the session, which failed two seconds
+later. One UI 5.1 runs these HALs from boot, so its client never met one that was not up.
+
+Fix (`oneos_switch.sh`, `ONEOS_HAL_KEEP`): the init services `icccserv`, `hdmtlc-hal-service`, `ddarserv` and
+`ucmtlc-hal-service` (Knox's same-pattern security HALs; not payment, trusted UI, DRM provisioning or display)
+are started at the switch, and `oneos_hal_keep` (a busybox loop, ended by `return_to_oneui.sh`) starts any that
+stops again within 20 s. They are left running after the return. Tested: `ctl.stop icccserv` mid-session was
+started again 17 s later with the guest's system_server untouched. After a phone restart with an immediate
+switch, all four started at 09:31:42 (session 09:31:41), before the guest's system_server (09:33:23), with no
+`icccserv` in the baseline.
+
 ## App OOM priorities and the out-of-memory panic (0.1.6, 2026-12-13)
 
 A serious bug, present since v0.1. About 86 minutes into a session the phone hard-rebooted:

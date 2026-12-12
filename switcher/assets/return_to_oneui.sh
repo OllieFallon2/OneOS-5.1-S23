@@ -693,6 +693,10 @@ fi
 p=$(cat $S/oneos_hal_hold.pid 2>/dev/null)
 case "$p" in ""|*[!0-9]*) ;; *) tr '\0' ' ' < /proc/$p/cmdline 2>/dev/null | grep -q oneos_hal_hold && kill "$p" 2>/dev/null ;; esac
 rm -f $S/oneos_hal_hold.pid
+# And the security HAL keeper (0.1.7). The HALs themselves stay up; One UI 9 would start them on first use anyway.
+p=$(cat $S/oneos_hal_keep.pid 2>/dev/null)
+case "$p" in ""|*[!0-9]*) ;; *) tr '\0' ' ' < /proc/$p/cmdline 2>/dev/null | grep -q oneos_hal_keep && kill "$p" 2>/dev/null ;; esac
+rm -f $S/oneos_hal_keep.pid
 if [ "$MODE" != inplace ]; then
     oneos_boot_release_display
     rm -f /data/local/tmp/oneos/data/guest_audio.flag /data/local/tmp/oneos/host_audio_hal_svcs

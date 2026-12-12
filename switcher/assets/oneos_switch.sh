@@ -1211,6 +1211,43 @@ if [ -n "$HAL_HOLD" ] && [ -f "$STAGE/oneos_hal_hold" ] && chmod 755 "$STAGE/one
     echo "Lazy HAL holder: $STAGE/oneos_hal_hold.log"
 fi
 
+# oneos-oneui51 0.1.7: Samsung's security HALs on One UI 9's vendor are HIDL services that init starts only on
+# the first call (`interface ...`, `disabled`, `oneshot`). One UI 5.1 has them running from boot. On 2026-12-13 at
+# 03:44, a session that had started straight after a phone boot made its first ICCC call (Knox's integrity check,
+# IcccManagerService.getDeviceInfo): One UI 9 started icccserv for it at 03:44:10, the guest's HIDL call failed
+# at the transport level, and libhidlbase aborted the guest's system_server at 03:44:12 ("Failed HIDL return
+# status not checked"); OneOS then returned to One UI 9. The init services in ONEOS_HAL_KEEP (default: ICCC and
+# Knox's HDM, DDAR and UCM; not payment, trusted UI, DRM or display) are started now and started again within
+# 20 s if one stops, for the session. They do not stop when idle, so they are left running after the return.
+hkp=$(cat "$STAGE/oneos_hal_keep.pid" 2>/dev/null)
+case "$hkp" in
+    ""|*[!0-9]*) ;;
+    *) tr '\0' ' ' < "/proc/$hkp/cmdline" 2>/dev/null | grep -q "oneos_hal_keep" && kill "$hkp" 2>/dev/null ;;
+esac
+rm -f "$STAGE/oneos_hal_keep.pid"
+HAL_KEEP="${ONEOS_HAL_KEEP-icccserv hdmtlc-hal-service ddarserv ucmtlc-hal-service}"
+HK=""
+for svc in $HAL_KEEP; do
+    [ -n "$(getprop "init.svc.$svc")" ] || grep -qs "^service $svc " /vendor/etc/init/*.rc || continue
+    HK="$HK $svc"
+    [ "$(getprop "init.svc.$svc")" = running ] || setprop ctl.start "$svc"
+done
+if [ -n "$HK" ]; then
+    $BB setsid $BB sh -c 'while :; do
+        for s in $1; do
+            [ "$(getprop init.svc.$s)" = running ] && continue
+            echo "$(date +%T) $s was $(getprop init.svc.$s), started again"; setprop ctl.start $s
+        done
+        sleep 20
+    done' oneos_hal_keep "$HK" </dev/null >> "$STAGE/oneos_hal_keep.log" 2>&1 &
+    echo $! > "$STAGE/oneos_hal_keep.pid"
+    n=0; while [ $n -lt 10 ]; do
+        ok=1; for svc in $HK; do [ "$(getprop "init.svc.$svc")" = running ] || ok=0; done
+        [ $ok = 1 ] && break; sleep 0.3; n=$((n + 1))
+    done
+    echo "Security HALs kept running for the session:$(for svc in $HK; do printf ' %s=%s' "$svc" "$(getprop "init.svc.$svc")"; done)"
+fi
+
 # --- GAP SPLASH ---
 # A still OneOS screen for the black gap at the start of the switch. Run 32
 # (all.log): One UI's surfaceflinger was killed in [4b/6] at 13:09:24.55 (the
