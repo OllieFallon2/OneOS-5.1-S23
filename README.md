@@ -90,8 +90,8 @@ files on the phone are refreshed. Your One UI 5.1 apps and data are kept.
 - **Apps installed before 0.1.9 are not set up for 32-bit apps yet.** A 32-bit app that shows a web page
   inside it (Android System WebView) can crash. Update **Android System WebView** from the Play Store (or
   reinstall the app concerned) and it is set up from then on.
-- **Chrome:** update it from the Play Store. The preinstalled build is 32-bit only; 0.1.9 runs 32-bit apps,
-  but that build has not been tested.
+- **Chrome must be updated from the Play Store** before you use it. The preinstalled version crashes when
+  opened; the Play Store update replaces it and works normally.
 - **Missing apps:** Clock, Calculator, Samsung Notes, Voice Recorder, Samsung Internet and Samsung Email
   are not in the image. Install them from the Galaxy Store.
 - **Some apps behave strangely:** I am yet to investigate this further, but apps such as Google Drive do not open correctly. Similarly, TIDAL does not let you sign in and states 'You have been blocked'.
