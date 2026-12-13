@@ -1893,6 +1893,23 @@ ro.miui.backdrop_sampling_enabled=true"
         done
         echo "guest_props: release logging for One UI 5.1 (session only):$QL"
     fi
+    # oneos-oneui51 0.1.8 (owner, 12-13: "8GB of my storage has disappeared ... only seems to take more after
+    # each switch"). Every app update in One UI 5.1 left the old version's code folder in the stage's data/app
+    # (11 folders, 1.2 GB: three Instagrams, four Google Homes): installd's rmPackageDir is never sent to One UI
+    # 9 (guest_installd_abi.py), and guest_prepare.sh's cleanup of older versions' folders needs packages.xml as
+    # text, but Android 13 writes it as binary XML (ABX), so only uninstalled apps' folders went. Text for the
+    # session: android.util.Xml reads persist.sys.binary_xml once, in the guest zygote, and parses both forms.
+    # Memory only and removed on return like every session prop. ONEOS_A13_TEXT_XML=0 leaves it out.
+    if [ -f "$STAGE/data/oneos_a13_on_a17" ] && [ "${ONEOS_A13_TEXT_XML:-1}" = 1 ]; then
+        k=persist.sys.binary_xml
+        if grep -qxF "$k" "$HOST"; then
+            echo "guest_props: $k is One UI's ($(getprop "$k")), left alone"
+        else
+            sed -i "/^persist\.sys\.binary_xml=/d" "$NEW"
+            echo "$k=false" >> "$NEW"
+            echo "guest_props: $k=false for the session (packages.xml as text, for the old app folder cleanup)"
+        fi
+    fi
     echo "guest_props add: batch $(date +%T)"
     if "$RP" -n -f "$NEW" 2>/dev/null; then
         cut -d= -f1 "$NEW" > "$ADDED"

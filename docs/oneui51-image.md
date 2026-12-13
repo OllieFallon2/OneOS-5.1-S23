@@ -267,6 +267,24 @@ Fix: busybox is run as `/proc/$$/root$BB`, which resolves through the return scr
 target namespace, with `$BB` as the fallback. `kill_ns` now waits only on the pids it killed, up to 5 s, and
 counts a zombie as gone. Tested: return with Gallery in the background, in place, no reboot.
 
+## Old app versions' code folders kept (0.1.8, 2026-12-13)
+
+Owner: storage kept shrinking with each switch. The stage's `data/app` held 11 code folders that no package
+record named (1.2 GB: three Instagrams, four Google Homes, older Drive, Play Store, Steam, Netflix, Good Lock):
+every app update left the previous version's folder. installd's `rmPackageDir` is never sent to One UI 9
+(`guest_installd_abi.py`, fail closed), and `guest_prepare.sh`'s cleanup of folders no record uses (0.4.83)
+only removes older versions and unused preinstalled copies with `packages.xml` as whole text. ColorOS writes
+it so; Android 13 writes binary XML (ABX), so on One UI 5.1 only uninstalled apps' folders went.
+
+Fix (`guest_props.sh`, `ONEOS_A13_TEXT_XML`): `persist.sys.binary_xml=false` for the session (memory only,
+removed on return). `android.util.Xml` reads it once in the zygote and parses both forms, so the guest
+rewrites `packages.xml` as text and the existing cleanup handles it at the next switch. Tested: the first
+session wrote text within minutes (519 records, 515 listed packages); a dry run of the cleanup named the 11
+folders and an unused Device care update copy (the package runs from `/system/priv-app/SmartManager_v5`);
+the next switch logged "Code folders of older versions of installed apps removed: 12", and every affected
+package's current code path was present. Install staging folders (`vmdl*.tmp`, 1.25 GB from cut-off
+installs) are left to the existing three-day rule.
+
 ## Security HALs started on first use: system_server abort (0.1.7, 2026-12-13)
 
 A session started at 00:23, right after a phone boot, returned to One UI 9 by itself at 03:44
