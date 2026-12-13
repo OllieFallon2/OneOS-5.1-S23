@@ -2,7 +2,7 @@
 
 <p>
   <img alt="Status: experimental" src="https://img.shields.io/badge/status-experimental-5B3FCB?style=flat-square&labelColor=2B3445">
-  <img alt="Version 0.1.8" src="https://img.shields.io/badge/version-0.1.8-1C5FD6?style=flat-square&labelColor=2B3445">
+  <img alt="Version 0.1.9" src="https://img.shields.io/badge/version-0.1.9-1C5FD6?style=flat-square&labelColor=2B3445">
   <img alt="Galaxy S23" src="https://img.shields.io/badge/device-Galaxy%20S23%20(SM--S911B)-1C5FD6?style=flat-square&labelColor=2B3445">
   <img alt="Root: KernelSU" src="https://img.shields.io/badge/root-KernelSU-1C5FD6?style=flat-square&labelColor=2B3445">
 </p>
@@ -52,7 +52,7 @@ seconds.
 
 **Then:**
 
-1. **Download the app**: `OneOS-5.1-0.1.8.apk` from the
+1. **Download the app**: `OneOS-5.1-0.1.9.apk` from the
    [latest release](https://github.com/OllieFallon2/OneOS/releases/latest). Install it on **One UI 9** (not
    from inside One UI 5.1) and allow it in your root manager. The One UI 5.1 files the app needs are
    built into the APK, so it downloads nothing else.
@@ -80,15 +80,18 @@ files on the phone are refreshed. Your One UI 5.1 apps and data are kept.
 **Removing it:** in OneOS open **Advanced › Remove OneOS data**. It deletes One UI 5.1 and everything in it
 (apps, accounts, files) and the session logs; One UI 9 and its data are not touched. Then uninstall the app.
 
-## Known issues in 0.1.8
+## Known issues in 0.1.9
 
 - **Tap-to-pay does not work.** Samsung Pay (Samsung Wallet) and Google Wallet payments are unavailable in
   One UI 5.1. NFC itself works, but payments run through the phone's secure payment chip, which One UI 9
   controls and which One UI 5.1 is kept away from so that payments keep working in One UI 9. A solution will
   be looked for, but it cannot be promised, given how OneOS runs One UI 5.1 on top of One UI 9.
 - **The first boot after a fresh setup can hang** on the permission controller. This will result in an auto-return to One UI 9. Switch again to One UI 5.1 and the second boot works.
-- **Chrome crashes** until you update it from the Play Store. The preinstalled build is 32-bit, and One UI
-  9 on the S23 runs 64-bit apps only.
+- **Apps installed before 0.1.9 are not set up for 32-bit apps yet.** A 32-bit app that shows a web page
+  inside it (Android System WebView) can crash. Update **Android System WebView** from the Play Store (or
+  reinstall the app concerned) and it is set up from then on.
+- **Chrome:** update it from the Play Store. The preinstalled build is 32-bit only; 0.1.9 runs 32-bit apps,
+  but that build has not been tested.
 - **Missing apps:** Clock, Calculator, Samsung Notes, Voice Recorder, Samsung Internet and Samsung Email
   are not in the image. Install them from the Galaxy Store.
 - **Some apps behave strangely:** I am yet to investigate this further, but apps such as Google Drive do not open correctly. Similarly, TIDAL does not let you sign in and states 'You have been blocked'.
@@ -129,6 +132,8 @@ On top of upstream OneOS 0.5.56:
   to close background apps when RAM runs low, so nothing could be closed. In a long session with many apps
   opened, RAM could fill completely and the phone crashed and rebooted (a kernel panic). This was an oversight
   present since the first release; 0.1.6 fixes it, and updating is strongly recommended.
+- **32-bit apps** (0.1.9): One UI 5.1 runs 32-bit (`armeabi-v7a`, `armeabi`) apps again, with its own 32-bit
+  app process. Upstream OneOS ran 64-bit apps only.
 - **Storage used by app updates** (0.1.8): each app update in One UI 5.1 left the old version's copy behind,
   so OneOS's storage kept growing. Old copies are now removed at the next switch.
 - **Unexpected returns to One UI 9** (0.1.7): One UI 5.1 could stop and drop back to One UI 9 on its own, often

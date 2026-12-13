@@ -1225,11 +1225,13 @@ object PackageSets {
         PackageFile("optics.img", FileRole.GUARD_LIBRARY),
         PackageFile("service.incremental_patched.so", FileRole.GUARD_LIBRARY),
         PackageFile("services_patched.jar", FileRole.GUARD_JAR),
+        // 0.1.9: makes the sockets of One UI 5.1's own 32-bit zygote (guest_start.sh).
+        PackageFile("socket_exec", FileRole.GUEST_FIX),
         PackageFile("telephony-common_patched.jar", FileRole.GUARD_JAR),
         PackageFile("vold_patched", FileRole.GUARD_EXECUTABLE),
         ),
         omitted = emptyList(),
-        approxBytes = 616_435_263L,
+        approxBytes = 617_325_247L,
     )
 
     // oneos-oneui51 fork: only the One UI 5.1 set is offered.

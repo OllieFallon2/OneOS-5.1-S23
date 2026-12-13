@@ -440,7 +440,8 @@ in_init_ns() {
 }
 zs_bound() { awk -v m="$1" '$5 == m { f = 1 } END { exit !f }' /proc/1/mountinfo 2>/dev/null; }
 zs_left=""
-for f in /dev/socket/zygote /dev/socket/usap_pool_primary; do
+# 0.1.9: and the guest's own 32-bit zygote's (oneos_switch.sh, guest_start.sh).
+for f in /dev/socket/zygote /dev/socket/usap_pool_primary /dev/socket/zygote_secondary /dev/socket/usap_pool_secondary; do
     n=0
     while [ $n -lt 5 ] && zs_bound "$f"; do
         if [ -n "$BB" ]; then in_init_ns "$BB" umount -l "$f" 2>/dev/null; else in_init_ns umount -D -l "$f" 2>/dev/null; fi

@@ -2687,6 +2687,23 @@ protect_zygote_sockets() {
             echo "!!! Zygote sockets: $f not protected (socket: $([ -S "$f" ] && echo yes || echo no))"
         fi
     done
+    # oneos-oneui51 0.1.9: the guest's own 32-bit zygote (guest_start.sh, data/oneos_zygote32), started just
+    # before the primary one. One UI's zygote_secondary is kept stopped by the loop above; a restart of it by
+    # init would make its sockets over the guest's and unlink them when stopped, as for the primary zygote.
+    [ -f "$STAGE/data/oneos_zygote32" ] || return 0
+    n=0
+    while [ ! -S /dev/socket/zygote_secondary ] || [ ! -S /dev/socket/usap_pool_secondary ]; do
+        n=$((n + 1)); [ $n -lt 100 ] || break; sleep 0.1
+    done
+    for s in zygote_secondary usap_pool_secondary; do
+        f=/dev/socket/$s
+        if [ -S "$f" ] && ! $BB awk -v m="$f" '$5 == m { f = 1 } END { exit !f }' /proc/self/mountinfo &&
+           $BB mount --bind "$f" "$f"; then
+            echo "Zygote sockets: $f (the guest's 32-bit zygote) bound onto itself at $(date +%T) (One UI's zygote_secondary is $(getprop init.svc.zygote_secondary))"
+        else
+            echo "!!! Zygote sockets: $f (the guest's 32-bit zygote) not protected (socket: $([ -S "$f" ] && echo yes || echo no))"
+        fi
+    done
 }
 protect_zygote_sockets </dev/null &
 # The size the guest runs the panel at, for the camera hole (guest_panel_fit.sh

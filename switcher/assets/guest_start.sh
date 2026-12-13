@@ -3711,7 +3711,11 @@ if [ "$ONEOS_GUEST_ODREFRESH" = 1 ] && [ "$ONEOS_GUEST_JIT_ZYGOTE" != 1 ] && [ -
     #    boot). Kept while the jars and profiles are the ones it was made from; ART checks the checksums itself.
     ODR_ARGS=''; PKEY=''; A13ODR=0
     if [ -f /data/oneos_a13_on_a17 ]; then
-        A13ODR=1; ODR_ARGS="--zygote-arch=${ONEOS_GUEST_ODR_ZYGOTE:-zygote64}"
+        A13ODR=1; ODR_ZA=zygote64; [ -f /data/oneos_zygote32 ] && ODR_ZA=zygote64_32
+        # 0.1.9: with One UI 5.1's 32-bit zygote, its boot image too (dalvik-cache/arm): the image's own
+        # /system/framework/arm one does not match the bound framework.jar ("expected 5 uncompressed dex
+        # files, but found 6"), and without one every 32-bit zygote start compiles the boot class path.
+        ODR_ARGS="--zygote-arch=${ONEOS_GUEST_ODR_ZYGOTE:-$ODR_ZA}"
         PO=/data/oneos_prof; PM=/apex/com.android.art/bin/profman
         # The image's own profiles again (a soft reboot of the guest runs this in the same namespace).
         "$BB" umount /system/etc/boot-image.prof 2>/dev/null; "$BB" umount /system/framework/services.jar.prof 2>/dev/null
@@ -3750,6 +3754,7 @@ if [ "$ONEOS_GUEST_ODREFRESH" = 1 ] && [ "$ONEOS_GUEST_JIT_ZYGOTE" != 1 ] && [ -
     fi
     t0=$(date +%s)
     if [ $A13ODR = 1 ] && [ -f "$ADC/dalvik-cache/arm64/boot.art" ] && [ -f "$ADC/cache-info.xml" ] &&
+       { [ "${ODR_ARGS#*=}" != zygote64_32 ] || [ -f "$ADC/dalvik-cache/arm/boot.art" ]; } &&
        [ -n "$JARS" ] && [ "$(cat "$ADC/oneos_jars" 2>/dev/null)" = "$JARS" ] && [ "$(cat "$ADC/oneos_prof_key" 2>/dev/null)" = "$PKEY" ]; then
         echo "--- the artifacts are the ones made for these jars and profiles: kept, odrefresh not run" > /data/odrefresh.log; rc=0
     elif [ $A13ODR = 1 ]; then
@@ -4240,6 +4245,36 @@ sm_diag() {
 }
 sm_diag "before zygote"
 ( sleep 45; sm_diag "45 s after zygote" ) &
+# oneos-oneui51 0.1.9: One UI 5.1's own 32-bit zygote (guest_props.sh wrote /data/oneos_zygote32 and kept the
+# phone's 32-bit ABI lists). As the image's init.zygote64_32.rc: app_process32 --zygote on zygote_secondary
+# and usap_pool_secondary, lazy preload (it preloads when system_server asks, or for the first 32-bit app).
+# socket_exec makes each socket as init's "socket ... stream 660 root system"; the environment is the
+# primary zygote's (zygote_launcher.c), stdio /dev/null. Started again if it exits (init would), until the
+# return begins (/data/oneos_rec_stop) or after 10 starts; oneos_switch.sh binds its sockets onto themselves.
+Z32_VARS="PATH ANDROID_ROOT ANDROID_DATA ANDROID_STORAGE ANDROID_ART_ROOT ANDROID_I18N_ROOT ANDROID_TZDATA_ROOT BOOTCLASSPATH DEX2OATBOOTCLASSPATH SYSTEMSERVERCLASSPATH STANDALONE_SYSTEMSERVER_JARS EXTERNAL_STORAGE ASEC_MOUNTPOINT ANDROID_ASSETS"
+if [ -f /data/oneos_zygote32 ] && [ -x /data/socket_exec ] && [ -x /system/bin/app_process32 ]; then
+    Z32_ENV=""
+    for v in $Z32_VARS; do
+        eval "val=\${$v:-}"
+        [ -n "$val" ] && Z32_ENV="$Z32_ENV $v=$val"
+    done
+    (
+        n=0
+        while [ $n -lt 10 ] && [ ! -f /data/oneos_rec_stop ]; do
+            n=$((n + 1))
+            rm -f /dev/socket/zygote_secondary /dev/socket/usap_pool_secondary
+            echo "[Pivoted Root] 32-bit zygote: start $n at $(date +%T)"
+            "$BB" env -i $Z32_ENV /data/socket_exec zygote_secondary /data/socket_exec usap_pool_secondary \
+                /system/bin/app_process32 -Xzygote /system/bin --zygote --socket-name=zygote_secondary --enable-lazy-preload \
+                </dev/null >/dev/null 2>&1
+            echo "[Pivoted Root] 32-bit zygote: exited ($?) at $(date +%T)"
+            sleep 2
+        done
+    ) &
+    echo "[Pivoted Root] 32-bit zygote: started (zygote_secondary, usap_pool_secondary)"
+elif [ -f /data/oneos_zygote32 ]; then
+    echo "[Pivoted Root] !!! 32-bit zygote not started: socket_exec $([ -x /data/socket_exec ] && echo ok || echo missing), app_process32 $([ -x /system/bin/app_process32 ] && echo ok || echo missing)"
+fi
 echo "[Pivoted Root] Launching guest Zygote & SystemServer via zygote_exec..."
 if [ -f /data/oneos_root/enabled ]; then
     /system/bin/sh /data/oneos_runtime.sh pre || exit 3

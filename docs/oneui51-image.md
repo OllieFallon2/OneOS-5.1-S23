@@ -267,6 +267,39 @@ Fix: busybox is run as `/proc/$$/root$BB`, which resolves through the return scr
 target namespace, with `$BB` as the fallback. `kill_ns` now waits only on the pids it killed, up to 5 s, and
 counts a zombie as gone. Tested: return with Gallery in the background, in place, no reboot.
 
+## 32-bit apps: the guest's own 32-bit zygote (0.1.9, 2026-12-13)
+
+Upstream gives no guest a 32-bit zygote: the switch stops One UI's `zygote_secondary` and `guest_props.sh`
+blanks the 32-bit ABI lists, so 32-bit-only apps could not be installed. Everything else is there: the
+Snapdragon 8 Gen 2's A510 and A710 cores run AArch32, One UI 9's kernel has `CONFIG_COMPAT=y`, the image
+has `app_process32`, the 32-bit ART, bionic and `/system/lib`, and the set has `libbinder32_patched.so`.
+With the lists blank Android 13's 32-bit runtime does not start at all ("ro.product.cpu.abilist32 is not
+expected to be empty"), in or out of zygote mode.
+
+0.1.9 (`ONEOS_A13_ZYGOTE32`, default on):
+- `guest_props.sh` keeps One UI's ABI lists (`arm64-v8a,armeabi-v7a,armeabi`, the image's) and writes
+  `data/oneos_zygote32`.
+- `guest_start.sh` starts `app_process32 -Xzygote /system/bin --zygote --socket-name=zygote_secondary
+  --enable-lazy-preload` before the primary zygote, with the primary's environment, its two sockets
+  (`zygote_secondary`, `usap_pool_secondary`) made by `socket_exec` (now in the `oneui51` set). A 32-bit
+  zygote ignores the socket name for its sockets: they must be those two. Started again if it exits, up to
+  10 times, until the return begins.
+- `oneos_switch.sh` binds both sockets onto themselves, as for the primary zygote; `return_to_oneui.sh`
+  takes the binds off.
+- The A13 odrefresh step compiles for `zygote64_32`: the image's `/system/framework/arm` boot image does
+  not match the bound framework.jar ("expected 5 uncompressed dex files, but found 6").
+
+Tested: the 32-bit zygote ran on the new `dalvik-cache/arm` boot image with both sockets bound. Samsung
+Calculator reinstalled with `--abi armeabi-v7a` ran in `app_process32` (996 `/system/lib` mappings, no
+`lib64`) and worked normally. Waze 4.28.0.1 (32-bit only) reached its map. Older Waze 3.x failed in its own
+engine (the platform's pre-BoringSSL `OPENSSL_add_all_algorithms_noconf`), as on any Android 6+ phone.
+
+Known gap: a package's secondary ABI is derived at install, or on a first boot or system update. Every
+package installed while the lists were blank has `secondaryCpuAbi` null (330 of 330), so a 32-bit app
+loading code from one of them fails: WebView loaded `lib/arm64-v8a/libwebviewchromium.so` into Waze
+("is 64-bit instead of 32-bit"). Reinstalling or updating the provider fixes it (WebView then had
+`secondaryCpuAbi=armeabi-v7a`). Not yet automatic.
+
 ## Old app versions' code folders kept (0.1.8, 2026-12-13)
 
 Owner: storage kept shrinking with each switch. The stage's `data/app` held 11 code folders that no package

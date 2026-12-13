@@ -2009,7 +2009,21 @@ ro.miui.backdrop_sampling_enabled=true"
     # (1f4f0c7f, 0.4.18). The image's own lists for the session. 0.4.40: also when
     # the image has app_process32 (HyperOS, with Xiaomi's lazily started 32-bit
     # zygote): no guest gets a 32-bit zygote from OneOS, whatever its image ships.
-    if [ -n "$(getprop ro.product.cpu.abilist32)" ]; then
+    # oneos-oneui51 0.1.9 (owner, 12-13: "Try enabling 32-bit"): One UI 5.1 gets its own 32-bit zygote. The
+    # image has app_process32, the 32-bit runtime and boot class path, and the set libbinder32_patched.so;
+    # guest_start.sh starts app_process32 --zygote on zygote_secondary and usap_pool_secondary (socket_exec)
+    # when data/oneos_zygote32 is there, and One UI's own ABI lists stay for the session (the S23's are the
+    # image's: arm64-v8a,armeabi-v7a,armeabi). With them blank, Android 13's 32-bit runtime does not start at
+    # all ("ro.product.cpu.abilist32 is not expected to be empty"). ONEOS_A13_ZYGOTE32=0: 64-bit only, as before.
+    Z32=0
+    rm -f "$STAGE/data/oneos_zygote32"
+    if [ -f "$STAGE/data/oneos_a13_on_a17" ] && [ "${ONEOS_A13_ZYGOTE32:-1}" = 1 ] &&
+       [ -n "$(getprop ro.product.cpu.abilist32)" ] && [ -x "$ROOTFS/system/bin/app_process32" ] &&
+       [ -f "$STAGE/socket_exec" ] && [ ! -L "$STAGE/socket_exec" ]; then
+        touch "$STAGE/data/oneos_zygote32" && Z32=1 &&
+            echo "guest_props: One UI's 32-bit ABI lists kept ($(getprop ro.product.cpu.abilist32)): One UI 5.1 starts its own 32-bit zygote"
+    fi
+    if [ "$Z32" = 0 ] && [ -n "$(getprop ro.product.cpu.abilist32)" ]; then
         # A key the image's build.prop does not name (HyperOS: 0.4.40 S23 2d486da1 and
         # S23 Ultra c70e1b54 reached the lock screen, then the same boot_completed
         # crash; the loop skipped every key) gets the 64-bit-only value.
