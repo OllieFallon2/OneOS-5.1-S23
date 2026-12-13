@@ -9628,8 +9628,10 @@ fi
 # SecureElement stays hidden. Both hashes are checked; anything else leaves NFC hidden. ONEOS_A13_NFC=0: off.
 if [ -f "$STAGE/data/oneos_a13_on_a17" ] && [ "${ONEOS_A13_NFC:-1}" = 1 ]; then
     ONEOS_A13_NFC=0
-    NFC_LIB="$ROOTFS/system/lib64/libnfc-nxpsn.so"; NFC_PATCHED="$STAGE/libnfc-nxpsn_patched.so"
-    rm -f "$NFC_PATCHED.tmp"
+    # 0.1.10: named so the app's stage check does not take it for a file it should have prepared (as
+    # libnfc-nxpsn_patched.so, written at each switch, it made Home offer "Update" after every session).
+    NFC_LIB="$ROOTFS/system/lib64/libnfc-nxpsn.so"; NFC_PATCHED="$STAGE/oneos_a13_nfc.lib"
+    rm -f "$NFC_PATCHED.tmp" "$STAGE/libnfc-nxpsn_patched.so"
     if [ "$($BB sha256sum "$NFC_LIB" 2>/dev/null | cut -d' ' -f1)" = 4e23dc67b1bf0fdd259ba3c173aec94bff757ec82b7cc12f9b6f010bdb9a96bd ] &&
        cp "$NFC_LIB" "$NFC_PATCHED.tmp" &&
        printf '\077\001\050\152' | $BB dd of="$NFC_PATCHED.tmp" bs=1 seek=663848 conv=notrunc 2>/dev/null &&
@@ -9640,10 +9642,74 @@ if [ -f "$STAGE/data/oneos_a13_on_a17" ] && [ "${ONEOS_A13_NFC:-1}" = 1 ]; then
        [ "$(stat -c %d:%i "$NFC_LIB")" = "$(stat -c %d:%i "$NFC_PATCHED")" ]; then
         $BB mount -o remount,bind,ro "$NFC_LIB" 2>/dev/null || true
         ONEOS_A13_NFC=1
-        echo "NFC: One UI 5.1's NFC stack kept, libnfc-nxpsn_patched.so -> system/lib64/libnfc-nxpsn.so (enable-mask fix)"
+        echo "NFC: One UI 5.1's NFC stack kept, oneos_a13_nfc.lib -> system/lib64/libnfc-nxpsn.so (enable-mask fix)"
     else
         rm -f "$NFC_PATCHED.tmp"
         echo "!!! NFC: the image's libnfc-nxpsn.so is not the known S911BXXS3AWIF build or could not be patched; NFC stays hidden"
+    fi
+fi
+# oneos-oneui51 0.1.10: One UI 5.1's ICCC client (Samsung's integrity check, used by Knox) aborts the whole
+# process when a HIDL call to One UI 9's ICCC service fails in transport: it never checks the Return, and
+# libhidlbase's ~return_status aborts on an unchecked failure ("Failed HIDL return status not checked"). On
+# 2026-12-13 at 14:16:51 IcccManagerService.getDeviceInfo did that to system_server with icccserv running since
+# 09:31 (0.1.7 keeps it running), and OneOS returned to One UI 9. A copy of the image's hidl_comm_iccc_client.so
+# with every such Return marked checked first (20 call sites to two stubs in the r-x segment's tail, which is
+# extended over them; a failed value-returning call reads -1) is bound over it for the session. Each TZ_ICCC_*
+# function starts from an error result (-1, 7 or 8), so a failed call now reports an error instead. The local
+# IMemory::getPointer call (0x3188) is left as it was. Both hashes are checked. ONEOS_A13_ICCC_FIX=0: off.
+if [ -f "$STAGE/data/oneos_a13_on_a17" ] && [ "${ONEOS_A13_ICCC_FIX:-1}" = 1 ]; then
+    ICCC_LIB="$ROOTFS/system/lib64/hidl_comm_iccc_client.so"; ICCC_PATCHED="$STAGE/oneos_a13_iccc.lib"
+    rm -f "$ICCC_PATCHED.tmp"
+    iccc_edit() {
+        while read -r o b; do
+            printf "$b" | $BB dd of="$ICCC_PATCHED.tmp" bs=1 seek="$o" conv=notrunc 2>/dev/null || return 1
+        done <<'ICCC_EDITS'
+15328 \050\000\200\122
+15332 \010\200\000\071
+15336 \126\377\377\027
+15344 \010\000\100\271
+15348 \150\000\000\064
+15352 \010\000\200\022
+15356 \010\044\000\271
+15360 \050\000\200\122
+15364 \010\200\000\071
+15368 \300\003\137\326
+8420 \303\006\000\224
+8432 \274\006\000\224
+8564 \233\006\000\224
+8860 \125\006\000\224
+8872 \116\006\000\224
+9048 \042\006\000\224
+9420 \305\005\000\224
+9968 \074\005\000\224
+10428 \315\004\000\224
+10440 \306\004\000\224
+10576 \244\004\000\224
+10968 \102\004\000\224
+11624 \236\003\000\224
+12400 \334\002\000\224
+12692 \223\002\000\224
+12720 \214\002\000\224
+12764 \201\002\000\224
+12928 \134\002\000\224
+12940 \125\002\000\224
+13064 \066\002\000\224
+208 \014\034\000\000\000\000\000\000
+216 \014\034\000\000\000\000\000\000
+ICCC_EDITS
+    }
+    if [ "$($BB sha256sum "$ICCC_LIB" 2>/dev/null | cut -d' ' -f1)" = b57d35c3270765466806725a358cac0d989e92fb80d9ad507b5343674a04243e ] &&
+       cp "$ICCC_LIB" "$ICCC_PATCHED.tmp" && iccc_edit &&
+       [ "$($BB sha256sum "$ICCC_PATCHED.tmp" | cut -d' ' -f1)" = 48f63a8ce1da4b1f813f03ede2b886315efb20582b71213196a9c4e081e5643c ] &&
+       mv -f "$ICCC_PATCHED.tmp" "$ICCC_PATCHED" && chmod 644 "$ICCC_PATCHED" &&
+       $BB chcon u:object_r:system_lib_file:s0 "$ICCC_PATCHED" 2>/dev/null &&
+       $BB mount --bind "$ICCC_PATCHED" "$ICCC_LIB" &&
+       [ "$(stat -c %d:%i "$ICCC_LIB")" = "$(stat -c %d:%i "$ICCC_PATCHED")" ]; then
+        $BB mount -o remount,bind,ro "$ICCC_LIB" 2>/dev/null || true
+        echo "ICCC: oneos_a13_iccc.lib -> system/lib64/hidl_comm_iccc_client.so (a failed ICCC call returns an error, no abort)"
+    else
+        rm -f "$ICCC_PATCHED.tmp"
+        echo "!!! ICCC: the image's hidl_comm_iccc_client.so is not the known S911BXXS3AWIF build or could not be patched; left as it is"
     fi
 fi
 A13_HIDE=""

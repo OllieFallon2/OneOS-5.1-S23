@@ -267,6 +267,34 @@ Fix: busybox is run as `/proc/$$/root$BB`, which resolves through the return scr
 target namespace, with `$BB` as the fallback. `kill_ns` now waits only on the pids it killed, up to 5 s, and
 counts a zombie as gone. Tested: return with Gallery in the background, in place, no reboot.
 
+## ICCC transport failures and the "Update" after every session (0.1.10, 2026-12-13)
+
+**ICCC.** At 14:16:51 the guest's system_server aborted in a binder thread: `IcccManagerService.getDeviceInfo`
+→ `iccc_device_info` (libandroid_servers) → `TZ_ICCC_device_info` (`hidl_comm_iccc_client.so`) → the unchecked
+`Return<void>`'s `~return_status` → `assertOk`: "Failed HIDL return status not checked". Unlike 0.1.7's crash,
+icccserv had been running since 09:31 (`oneos_hal_keep.log`: last restart 09:27); the transport error itself was
+no longer in any log. OneOS returned to One UI 9 at 14:17:21 ("guest zygote/system_server gone for 30s").
+
+The client never checks a Return: its 16 `~return_status` and 5 `onValueRetrieval` calls abort on any transport
+failure. `return_status` (A13 libhidlbase) is a `Status` (exception at 0, std::string message at 8) with
+`mCheckedStatus` at 0x20; a `Return<int32_t>` value is at 0x24. 0.1.10's `guest_prepare.sh` binds a copy
+(`oneos_a13_iccc.lib`, hash-checked before and after) over `system/lib64/hidl_comm_iccc_client.so`:
+- two stubs in the r-x segment's zero tail (0x3be0, 0x3bf0; the segment's filesz/memsz go 0x1be0 → 0x1c0c);
+- `bl ~return_status` → stub 1: set `mCheckedStatus`, then the real destructor (no abort, the message freed);
+- `bl onValueRetrieval` → stub 2: on a failed status store -1 as the value; set `mCheckedStatus`; return;
+- the call at 0x3188 (`IMemory::getPointer`, local, returns a pointer) is left as it was.
+
+Every `TZ_ICCC_*` function starts from an error result (read and write -1, attestation 7, device info and
+status 8) that only the HAL's callback replaces, so a failed call reports an error to its caller. Tested: the
+copy built on the phone by the script's own busybox steps matched the Mac-built hash, and the session's
+system_server mapped the bound copy.
+
+**Update after every session.** 0.1.5's NFC fix wrote `libnfc-nxpsn_patched.so` into the stage at each switch.
+The app's stage check (`StageStatus.verify`, and `oneos_root.sh`'s) treats any `*_patched*` or `*.so` file it
+did not prepare as a changed stage (`R_IMAGE_FILES_CHANGED`), so Home offered "Update" after every return; the
+update removed the file and the next switch wrote it again (upstream fixed the same for its own session files in
+0.5.56). It is now `oneos_a13_nfc.lib`, and the old name is removed at the switch.
+
 ## 32-bit apps: the guest's own 32-bit zygote (0.1.9, 2026-12-13)
 
 Upstream gives no guest a 32-bit zygote: the switch stops One UI's `zygote_secondary` and `guest_props.sh`

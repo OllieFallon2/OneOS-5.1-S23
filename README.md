@@ -2,7 +2,7 @@
 
 <p>
   <img alt="Status: experimental" src="https://img.shields.io/badge/status-experimental-5B3FCB?style=flat-square&labelColor=2B3445">
-  <img alt="Version 0.1.9" src="https://img.shields.io/badge/version-0.1.9-1C5FD6?style=flat-square&labelColor=2B3445">
+  <img alt="Version 0.1.10" src="https://img.shields.io/badge/version-0.1.10-1C5FD6?style=flat-square&labelColor=2B3445">
   <img alt="Galaxy S23" src="https://img.shields.io/badge/device-Galaxy%20S23%20(SM--S911B)-1C5FD6?style=flat-square&labelColor=2B3445">
   <img alt="Root: KernelSU" src="https://img.shields.io/badge/root-KernelSU-1C5FD6?style=flat-square&labelColor=2B3445">
 </p>
@@ -52,7 +52,7 @@ seconds.
 
 **Then:**
 
-1. **Download the app**: `OneOS-5.1-0.1.9.apk` from the
+1. **Download the app**: `OneOS-5.1-0.1.10.apk` from the
    [latest release](https://github.com/OllieFallon2/OneOS/releases/latest). Install it on **One UI 9** (not
    from inside One UI 5.1) and allow it in your root manager. The One UI 5.1 files the app needs are
    built into the APK, so it downloads nothing else.
@@ -80,7 +80,7 @@ files on the phone are refreshed. Your One UI 5.1 apps and data are kept.
 **Removing it:** in OneOS open **Advanced › Remove OneOS data**. It deletes One UI 5.1 and everything in it
 (apps, accounts, files) and the session logs; One UI 9 and its data are not touched. Then uninstall the app.
 
-## Known issues in 0.1.9
+## Known issues in 0.1.10
 
 - **Tap-to-pay does not work.** Samsung Pay (Samsung Wallet) and Google Wallet payments are unavailable in
   One UI 5.1. NFC itself works, but payments run through the phone's secure payment chip, which One UI 9
@@ -132,6 +132,9 @@ On top of upstream OneOS 0.5.56:
   to close background apps when RAM runs low, so nothing could be closed. In a long session with many apps
   opened, RAM could fill completely and the phone crashed and rebooted (a kernel panic). This was an oversight
   present since the first release; 0.1.6 fixes it, and updating is strongly recommended.
+- **Unexpected returns to One UI 9, part 2** (0.1.10): when a request to Samsung's Knox integrity service failed
+  on its way to One UI 9, One UI 5.1 stopped and dropped back to One UI 9, even with 0.1.7's fix. It now gets
+  an error back and keeps running. Also: OneOS no longer offers **Update** after every session (since 0.1.5).
 - **32-bit apps** (0.1.9): One UI 5.1 runs 32-bit (`armeabi-v7a`, `armeabi`) apps again, with its own 32-bit
   app process. Upstream OneOS ran 64-bit apps only.
 - **Storage used by app updates** (0.1.8): each app update in One UI 5.1 left the old version's copy behind,

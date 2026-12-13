@@ -541,8 +541,10 @@ android {
         // the vendor's Bluetooth module with offload off, as One UI does; 0.4.99's bridge got the session but the
         // offload path failed with -38 (ColorOS 7eeafc87, 5528e31a; Pixel e353ca45). Not tried yet.
         // oneos-oneui51 0.1.9 (216): One UI 5.1 runs 32-bit apps (its own 32-bit zygote).
-        versionCode = 216
-        versionName = "0.1.9"
+        // oneos-oneui51 0.1.10 (217): a failed ICCC call no longer aborts system_server; the NFC session file is
+        // named so Home stops offering "Update" after every session.
+        versionCode = 217
+        versionName = "0.1.10"
         // 0.4.56 (73), TEST CHANNEL ONLY: the Find N6 set's Theme Store logs every OkHttp request and reply (n6g_r7,
         // patches/theme_store_netlog.py) for the owner's "No Data" log; the next public build goes back to n6g_r6.
         // Send to the OneOS team (0.4.29, both editions): the report service's
