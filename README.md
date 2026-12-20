@@ -98,8 +98,7 @@ files on the phone are refreshed. Your One UI 5.1 apps and data are kept.
 - **Samsung Pass needs updating** from the Galaxy Store before you set it up. The version in the image fails
   at the account sign-in step with error 163.
 - **Fingerprints and face survive a reinstall of One UI 5.1.** One UI 5.1's fingerprints and face are now its
-  own — enrol, change and delete them freely in One UI 5.1's Settings, each kept apart from One UI 9's own. But,
-  like any biometric, they are held by the phone's secure hardware outside One UI 5.1's data, so **Remove OneOS
+  own. But, like any biometric, they are held by the phone's secure hardware outside One UI 5.1's data, so **Remove OneOS
   data** does not delete them: delete them in One UI 5.1's Settings first.
 - **MMS pictures you send** can show as blank on your side; the recipient still gets them.
 - **eSIMs cannot be managed inside One UI 5.1.** An eSIM set up in One UI 9 still works for mobile data in
