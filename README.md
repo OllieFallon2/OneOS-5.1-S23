@@ -101,6 +101,12 @@ files on the phone are refreshed. Your One UI 5.1 apps and data are kept.
   phone's secure hardware, outside One UI 5.1's data, so **Remove OneOS data** does not delete them: delete
   them in One UI 5.1's Settings first. Face is not yet kept apart from One UI 9's own face data.
 - **MMS pictures you send** can show as blank on your side; the recipient still gets them.
+- **eSIMs cannot be managed inside One UI 5.1.** An eSIM set up in One UI 9 still works for mobile data in
+  One UI 5.1 and can be chosen as the data SIM, but the SIM manager's eSIMs section stays empty — One UI 5.1
+  cannot list, add, switch or delete eSIM profiles. Add and manage eSIMs from One UI 9; One UI 5.1 then uses
+  any enabled profile automatically. Data-only eSIMs also show no phone number, which is normal. (The phone
+  has no eSIM HAL; Samsung drives the eSIM through the modem, and One UI 5.1's eSIM manager cannot reach it
+  across One UI 9.)
 - Harmless: after each return One UI 9's thermal service restarts once. Nothing to do.
 
 ## What this fork changes
