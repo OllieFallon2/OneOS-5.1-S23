@@ -2,7 +2,7 @@
 
 <p>
   <img alt="Status: experimental" src="https://img.shields.io/badge/status-experimental-5B3FCB?style=flat-square&labelColor=2B3445">
-  <img alt="Version 0.1.10" src="https://img.shields.io/badge/version-0.1.10-1C5FD6?style=flat-square&labelColor=2B3445">
+  <img alt="Version 0.2.0" src="https://img.shields.io/badge/version-0.2.0-1C5FD6?style=flat-square&labelColor=2B3445">
   <img alt="Galaxy S23" src="https://img.shields.io/badge/device-Galaxy%20S23%20(SM--S911B)-1C5FD6?style=flat-square&labelColor=2B3445">
   <img alt="Root: KernelSU" src="https://img.shields.io/badge/root-KernelSU-1C5FD6?style=flat-square&labelColor=2B3445">
 </p>
@@ -52,7 +52,7 @@ seconds.
 
 **Then:**
 
-1. **Download the app**: `OneOS-5.1-0.1.10.apk` from the
+1. **Download the app**: `OneOS-5.1-0.2.0.apk` from the
    [latest release](https://github.com/OllieFallon2/OneOS/releases/latest). Install it on **One UI 9** (not
    from inside One UI 5.1) and allow it in your root manager. The One UI 5.1 files the app needs are
    built into the APK, so it downloads nothing else.
@@ -80,7 +80,7 @@ files on the phone are refreshed. Your One UI 5.1 apps and data are kept.
 **Removing it:** in OneOS open **Advanced › Remove OneOS data**. It deletes One UI 5.1 and everything in it
 (apps, accounts, files) and the session logs; One UI 9 and its data are not touched. Then uninstall the app.
 
-## Known issues in 0.1.10
+## Known issues in 0.2.0
 
 - **Tap-to-pay does not work.** Samsung Pay (Samsung Wallet) and Google Wallet payments are unavailable in
   One UI 5.1. NFC itself works, but payments run through the phone's secure payment chip, which One UI 9
@@ -97,9 +97,10 @@ files on the phone are refreshed. Your One UI 5.1 apps and data are kept.
 - **Some apps behave strangely:** I am yet to investigate this further, but apps such as Google Drive do not open correctly. Similarly, TIDAL does not let you sign in and states 'You have been blocked'.
 - **Samsung Pass needs updating** from the Galaxy Store before you set it up. The version in the image fails
   at the account sign-in step with error 163.
-- **Fingerprints and face survive a reinstall of One UI 5.1.** One UI 5.1's fingerprints are kept by the
-  phone's secure hardware, outside One UI 5.1's data, so **Remove OneOS data** does not delete them: delete
-  them in One UI 5.1's Settings first. Face is not yet kept apart from One UI 9's own face data.
+- **Fingerprints and face survive a reinstall of One UI 5.1.** One UI 5.1's fingerprints and face are now its
+  own — enrol, change and delete them freely in One UI 5.1's Settings, each kept apart from One UI 9's own. But,
+  like any biometric, they are held by the phone's secure hardware outside One UI 5.1's data, so **Remove OneOS
+  data** does not delete them: delete them in One UI 5.1's Settings first.
 - **MMS pictures you send** can show as blank on your side; the recipient still gets them.
 - **eSIMs cannot be managed inside One UI 5.1.** An eSIM set up in One UI 9 still works for mobile data in
   One UI 5.1 and can be chosen as the data SIM, but the SIM manager's eSIMs section stays empty — One UI 5.1
@@ -138,6 +139,11 @@ On top of upstream OneOS 0.5.56:
   to close background apps when RAM runs low, so nothing could be closed. In a long session with many apps
   opened, RAM could fill completely and the phone crashed and rebooted (a kernel panic). This was an oversight
   present since the first release; 0.1.6 fixes it, and updating is strongly recommended.
+- **Face and fingerprint are One UI 5.1's own** (0.2.0): both can be enrolled, changed and deleted freely in
+  One UI 5.1's Settings with no glitches or bugs. Each guest biometric is held under a throwaway secure user,
+  apart from One UI 9's own fingerprints and face, so adding or removing them in One UI 5.1 never touches One
+  UI 9's ([docs/oneui51-image.md](docs/oneui51-image.md)). Fingerprint isolation shipped in the 0.1 stack;
+  0.2.0 does the same for face, opening the 0.2 stack.
 - **Unexpected returns to One UI 9, part 2** (0.1.10): when a request to Samsung's Knox integrity service failed
   on its way to One UI 9, One UI 5.1 stopped and dropped back to One UI 9, even with 0.1.7's fix. It now gets
   an error back and keeps running. Also: OneOS no longer offers **Update** after every session (since 0.1.5).

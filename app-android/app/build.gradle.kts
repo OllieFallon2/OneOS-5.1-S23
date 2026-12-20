@@ -543,8 +543,11 @@ android {
         // oneos-oneui51 0.1.9 (216): One UI 5.1 runs 32-bit apps (its own 32-bit zygote).
         // oneos-oneui51 0.1.10 (217): a failed ICCC call no longer aborts system_server; the NFC session file is
         // named so Home stops offering "Update" after every session.
-        versionCode = 217
-        versionName = "0.1.10"
+        // oneos-oneui51 0.2.0 (218): One UI 5.1 owns its biometrics — fingerprint AND face can be enrolled,
+        // changed and deleted freely in One UI 5.1 Settings with no glitches, each kept apart from One UI 9's
+        // own under a throwaway secure user (face joins fingerprint's 0.1-stack isolation). Opens the 0.2 stack.
+        versionCode = 218
+        versionName = "0.2.0"
         // 0.4.56 (73), TEST CHANNEL ONLY: the Find N6 set's Theme Store logs every OkHttp request and reply (n6g_r7,
         // patches/theme_store_netlog.py) for the owner's "No Data" log; the next public build goes back to n6g_r6.
         // Send to the OneOS team (0.4.29, both editions): the report service's

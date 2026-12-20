@@ -295,6 +295,26 @@ did not prepare as a changed stage (`R_IMAGE_FILES_CHANGED`), so Home offered "U
 update removed the file and the next switch wrote it again (upstream fixed the same for its own session files in
 0.5.56). It is now `oneos_a13_nfc.lib`, and the old name is removed at the switch.
 
+## Face and fingerprint owned by One UI 5.1 (0.2.0, 2026-12-20)
+
+One UI 5.1's biometrics run on AOSP's AIDL HALs (`android.hardware.biometrics.fingerprint.IFingerprint`,
+`...face.IFace`) with Samsung's engines behind them; each HAL session is scoped to a user id, and Gatekeeper
+mints the per-user `HardwareAuthToken`. The 0.1 stack already isolated fingerprints: the guest enrols its own
+under a throwaway secure "user 90" (not an Android user) so they never collide with the fingerprints user 0
+holds in One UI 9 (`patches/guest_fp_own.py`, `OneOSGuestFp`). Face, until now, still shared One UI 9's own
+user-0 face data, so enrolling or deleting a face in One UI 5.1 reached into One UI 9's.
+
+0.2.0 does the same for face. `FaceStartUserClient` (`biometrics/sensors/face/aidl`) remaps the user id it
+passes to `IFace.createSession(IIL...;)` through `OneOSGuestFp->mapUser(I)I` (0 → 90), exactly as the
+fingerprint client does, so the guest's face session enrols under the same throwaway secure user and reuses
+its `HardwareAuthToken` (`patches/guest_face_own.py`). The applied-marker is the `mapUser` call itself — an
+instruction, which survives apktool's smali→dex→smali rebuild where a comment would not, and is unique to
+`FaceStartUserClient`. `FaceRemovalClient.startHalOperation` is un-guarded only when `OneOSGuestFp->on()Z`
+is true, so One UI 5.1 can delete its own face while One UI 9's faces stay protected by the biometric-remove
+guard (`patches/guest_face_own_cleanup.py`). Face-own rides on the same `ONEOS_GUEST_FP_OWN` flag, set from
+`guards.txt` at prepare time, so no hand-edit of `OneOSGuestFp` was needed. Result: enrol, change and delete
+both face and fingerprint freely in One UI 5.1's Settings, each kept apart from One UI 9's own.
+
 ## 32-bit apps: the guest's own 32-bit zygote (0.1.9, 2026-12-13)
 
 Upstream gives no guest a 32-bit zygote: the switch stops One UI's `zygote_secondary` and `guest_props.sh`

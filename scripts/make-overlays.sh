@@ -455,6 +455,12 @@ KEY_DIRS="$KEY_DIRS $(python3 -I "$ROOT/switcher/patches/guest_local_lock.py" "$
 KEY_DIRS="$KEY_DIRS $(python3 -I "$ROOT/switcher/patches/guest_fp_own.py" "$WORK/services")"
 # Its cleanup and removal for the guest's own templates (patches/guest_fp_own_cleanup.py; after the two guards).
 KEY_DIRS="$KEY_DIRS $(python3 -I "$ROOT/switcher/patches/guest_fp_own_cleanup.py" "$WORK/services")"
+# oneos-oneui51: the guest's own FACE under the same throwaway user 90 (patches/guest_face_own.py; after guest_fp_own.py,
+# reuses its OneOSGuestFp uid-90 HAT and mapUser). Remaps the AIDL IFace createSession user 0 -> 90; a no-op without
+# guest_fp_own / a FaceStartUserClient. Then removal for the guest's own face (patches/guest_face_own_cleanup.py; after
+# guest_no_biometric_remove and guest_face_own, and only when the face session is actually remapped).
+KEY_DIRS="$KEY_DIRS $(python3 -I "$ROOT/switcher/patches/guest_face_own.py" "$WORK/services")"
+KEY_DIRS="$KEY_DIRS $(python3 -I "$ROOT/switcher/patches/guest_face_own_cleanup.py" "$WORK/services")"
 # The guest's own idmap2d instead of One UI's (patches/guest_own_idmap.py).
 KEY_DIRS="$KEY_DIRS $(python3 -I "$ROOT/switcher/patches/guest_own_idmap.py" "$WORK/services")"
 # A WebView zygote that cannot start is logged, not fatal (S24 Ultra, Find X9

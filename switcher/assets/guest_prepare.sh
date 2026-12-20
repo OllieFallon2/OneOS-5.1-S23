@@ -4733,6 +4733,14 @@ if [ "${ONEOS_GUEST_BIOMETRICS:-1}" = 1 ] && grep -q '^# biometric-remove guard'
         [ -d "$d" ] && FACE_OWN=1
     done
     [ $FACE_OWN = 1 ] && echo "Guest biometrics: the system's own face unlock (ParanoidSense) keeps its face list"
+    # oneos-oneui51: the guest enrols its OWN face under the throwaway secure user 90 (patches/guest_face_own.py,
+    # rides on ONEOS_GUEST_FP_OWN). Keep the guest's own face list, as the fingerprint list above is kept: One UI's
+    # would be the wrong faces, and the removal below would wipe the guest's list at every start.
+    if grep -q 'patches/guest_face_own.py' "$STAGE/guards.txt" 2>/dev/null &&
+       [ -f "$STAGE/data/system/oneos_guest_fp_own" ] && [ ! -L "$STAGE/data/system/oneos_guest_fp_own" ]; then
+        FACE_OWN=1
+        echo "Guest biometrics: the guest enrols its own face (throwaway secure user 90; rides on ONEOS_GUEST_FP_OWN)"
+    fi
     for f in settings_face.xml face_enrolled_position_0.xml; do
         [ $FACE_OWN = 1 ] && continue
         if [ -f "/data/system/users/0/$f" ]; then
