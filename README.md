@@ -79,6 +79,8 @@ files on the phone are refreshed. Your One UI 5.1 apps and data are kept.
 
 **Removing it:** in OneOS open **Advanced › Remove OneOS data**. It deletes One UI 5.1 and everything in it
 (apps, accounts, files) and the session logs; One UI 9 and its data are not touched. Then uninstall the app.
+One UI 5.1's fingerprints and face are held by the phone's secure hardware, not in One UI 5.1's data, so
+**Remove OneOS data** does not delete them — delete them in One UI 5.1's Settings first if you want them gone.
 
 ## Known issues in 0.2.1
 
@@ -97,9 +99,6 @@ files on the phone are refreshed. Your One UI 5.1 apps and data are kept.
 - **Some apps behave strangely:** I am yet to investigate this further, but apps such as Google Drive do not open correctly. Similarly, TIDAL does not let you sign in and states 'You have been blocked'.
 - **Samsung Pass needs updating** from the Galaxy Store before you set it up. The version in the image fails
   at the account sign-in step with error 163.
-- **Fingerprints and face survive a reinstall of One UI 5.1.** One UI 5.1's fingerprints and face are now its
-  own. But, like any biometric, they are held by the phone's secure hardware outside One UI 5.1's data, so **Remove OneOS
-  data** does not delete them: delete them in One UI 5.1's Settings first.
 - **MMS pictures you send** can show as blank on your side; the recipient still gets them.
 - **eSIMs cannot be managed inside One UI 5.1.** An eSIM set up in One UI 9 still works for mobile data in
   One UI 5.1 and can be chosen as the data SIM, but the SIM manager's eSIMs section stays empty — One UI 5.1
@@ -107,7 +106,6 @@ files on the phone are refreshed. Your One UI 5.1 apps and data are kept.
   any enabled profile automatically. Data-only eSIMs also show no phone number, which is normal. (The phone
   has no eSIM HAL; Samsung drives the eSIM through the modem, and One UI 5.1's eSIM manager cannot reach it
   across One UI 9.)
-- Harmless: after each return One UI 9's thermal service restarts once. Nothing to do.
 
 ## What this fork changes
 
