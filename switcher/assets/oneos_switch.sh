@@ -1248,6 +1248,116 @@ if [ -n "$HK" ]; then
     echo "Security HALs kept running for the session:$(for svc in $HK; do printf ' %s=%s' "$svc" "$(getprop "init.svc.$svc")"; done)"
 fi
 
+# oneos-oneui51 0.2.1: keep USB (and so adb) alive in One UI 5.1. The guest's UsbDeviceManager manages the
+# SHARED USB gadget, and when it starts or re-evaluates functions the rewrite leaves the dwc3 controller bound
+# but DETACHED (/sys/class/udc/<ctrl>/state = "not attached"): the D+ pull-up is never re-asserted, so the host
+# computer stops seeing the phone even though it still charges, and it does not self-recover (the manual fix was
+# Developer options > toggle USB debugging off/on + replug). Heavy adb traffic re-triggers it. This keeper runs
+# in the host namespace for the session and, whenever the cable is present but the UDC is detached while adb is
+# in the gadget config, re-binds the UDC (echo "" then the controller) to re-assert the pull-up -- the same thing
+# the toggle does -- bringing USB/adb back within a few seconds. A 2-strike debounce avoids racing a legitimate,
+# brief reconfiguration. ONEOS_USB_KEEP=0 turns it off.
+ukp=$(cat "$STAGE/oneos_usb_keep.pid" 2>/dev/null)
+case "$ukp" in
+    ""|*[!0-9]*) ;;
+    *) tr '\0' ' ' < "/proc/$ukp/cmdline" 2>/dev/null | grep -q "oneos_usb_keep" && kill "$ukp" 2>/dev/null ;;
+esac
+rm -f "$STAGE/oneos_usb_keep.pid"
+USB_CTRL=$(getprop sys.usb.controller)
+if [ "${ONEOS_USB_KEEP:-1}" = 1 ] && [ -n "$USB_CTRL" ] && [ -e "/sys/class/udc/$USB_CTRL/state" ]; then
+    $BB setsid $BB sh -c 'ctrl=$1
+        st="/sys/class/udc/$ctrl/state"
+        gadget=$(ls -d /config/usb_gadget/*/ 2>/dev/null | head -1)
+        [ -n "$gadget" ] || gadget=/config/usb_gadget/g1/
+        udc="${gadget}UDC"
+        bad=0
+        while :; do
+            online=$(cat /sys/class/power_supply/usb/online 2>/dev/null)
+            state=$(cat "$st" 2>/dev/null)
+            if [ "$online" = 1 ] && [ "$state" = "not attached" ] && ls "${gadget}"configs/*/ffs.adb >/dev/null 2>&1; then
+                bad=$((bad + 1))
+                if [ "$bad" -ge 2 ]; then
+                    echo "$(date +%T) UDC $ctrl detached while plugged in and adb is configured; re-binding"
+                    echo "" > "$udc" 2>/dev/null
+                    sleep 1
+                    echo "$ctrl" > "$udc" 2>/dev/null
+                    bad=0
+                    sleep 3
+                fi
+            else
+                bad=0
+            fi
+            sleep 2
+        done' oneos_usb_keep "$USB_CTRL" </dev/null >> "$STAGE/oneos_usb_keep.log" 2>&1 &
+    echo $! > "$STAGE/oneos_usb_keep.pid"
+    echo "USB keeper watching $USB_CTRL: re-binds the UDC if it detaches while plugged in, so adb stays alive"
+fi
+
+# oneos-oneui51 0.2.1: make "Clear data" / "Clear cache" actually work in One UI 5.1. guest_storage_guards
+# drops every host-installd clear/destroy call (they would act on One UI 9's real /data), so in the guest
+# those buttons silently did nothing -- data persisted, and an app that clears itself (WhatsApp) hit a wall and
+# crash-looped. The guest's system_server (uid 1000) cannot delete the app-owned staged dirs itself (DAC), and
+# there is no guest-namespace installd. So the guest Installer.clearAppData patch (OneOSGuestClear) drops a
+# request file in /data/system/oneos_clearq naming "<userId>@<flags>@<pkg>", and this root keeper -- in the host
+# namespace, where the staged tree lives at $STAGE/data -- does the wipe there, never touching host /data. It
+# clears CE (/data/user) and/or DE (/data/user_de) per the storage flags, honours cache-only / code-cache-only,
+# keeps each dir's owner+mode (wipes contents, not the dir) and the native-lib symlink, and recreates empty
+# cache/code_cache like installd. ONEOS_CLEAR_KEEP=0 turns it off.
+ckp=$(cat "$STAGE/oneos_clear_keep.pid" 2>/dev/null)
+case "$ckp" in
+    ""|*[!0-9]*) ;;
+    *) tr '\0' ' ' < "/proc/$ckp/cmdline" 2>/dev/null | grep -q "oneos_clear_keep" && kill "$ckp" 2>/dev/null ;;
+esac
+rm -f "$STAGE/oneos_clear_keep.pid"
+if [ "${ONEOS_CLEAR_KEEP:-1}" = 1 ]; then
+    $BB setsid $BB sh -c 'stage=$1
+        q="$stage/data/system/oneos_clearq"
+        clear_dir() {
+            d=$1; mode=$2
+            [ -d "$d" ] || return
+            case "$mode" in
+                cache)
+                    for s in cache code_cache; do
+                        [ -d "$d/$s" ] && ( cd "$d/$s" && rm -rf -- * .[!.]* ..?* ) 2>/dev/null
+                    done ;;
+                codecache)
+                    [ -d "$d/code_cache" ] && ( cd "$d/code_cache" && rm -rf -- * .[!.]* ..?* ) 2>/dev/null ;;
+                *)
+                    own=$(stat -c "%u:%g" "$d" 2>/dev/null)
+                    lib=$(readlink "$d/lib" 2>/dev/null)
+                    ( cd "$d" && rm -rf -- * .[!.]* ..?* ) 2>/dev/null
+                    [ -n "$lib" ] && ln -s "$lib" "$d/lib" 2>/dev/null
+                    for s in cache code_cache; do
+                        mkdir -p "$d/$s" 2>/dev/null
+                        [ -n "$own" ] && chown "$own" "$d/$s" 2>/dev/null
+                        chmod 0771 "$d/$s" 2>/dev/null
+                    done ;;
+            esac
+        }
+        while :; do
+            if [ -d "$q" ]; then
+                for f in "$q"/*; do
+                    [ -f "$f" ] || continue
+                    b=${f##*/}
+                    u=${b%%@*}; rest=${b#*@}; fl=${rest%%@*}; pkg=${rest#*@}
+                    case "$u" in ""|*[!0-9]*) rm -f "$f"; continue;; esac
+                    case "$fl" in ""|*[!0-9]*) rm -f "$f"; continue;; esac
+                    case "$pkg" in ""|*/*|*..*) rm -f "$f"; continue;; esac
+                    mode=full
+                    [ $((fl & 256)) -ne 0 ] && mode=cache
+                    [ "$mode" = full ] && [ $((fl & 512)) -ne 0 ] && mode=codecache
+                    [ $((fl & 2)) -ne 0 ] && clear_dir "$stage/data/user/$u/$pkg" "$mode"
+                    [ $((fl & 1)) -ne 0 ] && clear_dir "$stage/data/user_de/$u/$pkg" "$mode"
+                    echo "$(date +%T) cleared pkg=$pkg user=$u flags=$fl mode=$mode"
+                    rm -f "$f"
+                done
+            fi
+            sleep 1
+        done' oneos_clear_keep "$STAGE" </dev/null >> "$STAGE/oneos_clear_keep.log" 2>&1 &
+    echo $! > "$STAGE/oneos_clear_keep.pid"
+    echo "App-data clear keeper watching $STAGE/data/system/oneos_clearq"
+fi
+
 # --- GAP SPLASH ---
 # A still OneOS screen for the black gap at the start of the switch. Run 32
 # (all.log): One UI's surfaceflinger was killed in [4b/6] at 13:09:24.55 (the

@@ -377,6 +377,11 @@ KEY_DIRS="$KEY_DIRS $(python3 -I "$ROOT/switcher/patches/guest_power_guards.py" 
 # Never let the guest delete or rewrite the phone's data through the shared
 # installd, vold or keystore2 (patches/guest_storage_guards.py).
 KEY_DIRS="$KEY_DIRS $(python3 -I "$ROOT/switcher/patches/guest_storage_guards.py" "$WORK/services")"
+# oneos-oneui51 0.2.1: but "Clear data"/"Clear cache" should still work for the guest's OWN data. The
+# guard above drops the host-installd call; Installer.clearAppData instead records a request that the host
+# clear keeper (oneos_switch.sh) carries out on the staged tree (patches/guest_clear_data.py, helper
+# OneOSGuestClear). After the guard; a no-op on a tree without Installer.clearAppData.
+KEY_DIRS="$KEY_DIRS $(python3 -I "$ROOT/switcher/patches/guest_clear_data.py" "$WORK/services" "$ROOT/switcher/patches/OneOSGuestClear.smali")"
 # Send installd calls with One UI's transaction codes, block the rest
 # (patches/guest_installd_abi.py, table from scripts/host-installd-table.sh).
 # The host is the One UI of the image's Android version (0.4.66): One UI 9 (Android 17)

@@ -2,7 +2,7 @@
 
 <p>
   <img alt="Status: experimental" src="https://img.shields.io/badge/status-experimental-5B3FCB?style=flat-square&labelColor=2B3445">
-  <img alt="Version 0.2.0" src="https://img.shields.io/badge/version-0.2.0-1C5FD6?style=flat-square&labelColor=2B3445">
+  <img alt="Version 0.2.1" src="https://img.shields.io/badge/version-0.2.1-1C5FD6?style=flat-square&labelColor=2B3445">
   <img alt="Galaxy S23" src="https://img.shields.io/badge/device-Galaxy%20S23%20(SM--S911B)-1C5FD6?style=flat-square&labelColor=2B3445">
   <img alt="Root: KernelSU" src="https://img.shields.io/badge/root-KernelSU-1C5FD6?style=flat-square&labelColor=2B3445">
 </p>
@@ -52,7 +52,7 @@ seconds.
 
 **Then:**
 
-1. **Download the app**: `OneOS-5.1-0.2.0.apk` from the
+1. **Download the app**: `OneOS-5.1-0.2.1.apk` from the
    [latest release](https://github.com/OllieFallon2/OneOS/releases/latest). Install it on **One UI 9** (not
    from inside One UI 5.1) and allow it in your root manager. The One UI 5.1 files the app needs are
    built into the APK, so it downloads nothing else.
@@ -80,7 +80,7 @@ files on the phone are refreshed. Your One UI 5.1 apps and data are kept.
 **Removing it:** in OneOS open **Advanced › Remove OneOS data**. It deletes One UI 5.1 and everything in it
 (apps, accounts, files) and the session logs; One UI 9 and its data are not touched. Then uninstall the app.
 
-## Known issues in 0.2.0
+## Known issues in 0.2.1
 
 - **Tap-to-pay does not work.** Samsung Pay (Samsung Wallet) and Google Wallet payments are unavailable in
   One UI 5.1. NFC itself works, but payments run through the phone's secure payment chip, which One UI 9
@@ -143,6 +143,12 @@ On top of upstream OneOS 0.5.56:
   apart from One UI 9's own fingerprints and face, so adding or removing them in One UI 5.1 never touches One
   UI 9's ([docs/oneui51-image.md](docs/oneui51-image.md)). Fingerprint isolation shipped in the 0.1 stack;
   0.2.0 does the same for face, opening the 0.2 stack.
+- **adb over USB, and clearing app data** (0.2.1): adb over USB now stays connected in One UI 5.1. It could
+  drop before — the USB gadget was left bound internally but detached from the computer — and OneOS now
+  re-binds the USB controller during the session if that happens, so the connection to a computer holds (and
+  recovers by itself if it drops). Separately, **Clear data** and **Clear cache** in One UI 5.1's Settings now
+  actually clear an app's data and cache; before, they silently did nothing. The clear is done within One UI
+  5.1 and never touches One UI 9's own copy of the app.
 - **Unexpected returns to One UI 9, part 2** (0.1.10): when a request to Samsung's Knox integrity service failed
   on its way to One UI 9, One UI 5.1 stopped and dropped back to One UI 9, even with 0.1.7's fix. It now gets
   an error back and keeps running. Also: OneOS no longer offers **Update** after every session (since 0.1.5).

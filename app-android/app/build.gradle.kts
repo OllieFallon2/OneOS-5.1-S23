@@ -546,8 +546,11 @@ android {
         // oneos-oneui51 0.2.0 (218): One UI 5.1 owns its biometrics — fingerprint AND face can be enrolled,
         // changed and deleted freely in One UI 5.1 Settings with no glitches, each kept apart from One UI 9's
         // own under a throwaway secure user (face joins fingerprint's 0.1-stack isolation). Opens the 0.2 stack.
-        versionCode = 218
-        versionName = "0.2.0"
+        // oneos-oneui51 0.2.1 (219): USB/adb stays alive in One UI 5.1. The guest's UsbDeviceManager left the
+        // dwc3 UDC bound-but-detached when it rewrote the shared gadget, so the computer lost the phone and adb
+        // died; a host-side keeper re-binds the UDC when it detaches while plugged in (oneos_switch.sh).
+        versionCode = 219
+        versionName = "0.2.1"
         // 0.4.56 (73), TEST CHANNEL ONLY: the Find N6 set's Theme Store logs every OkHttp request and reply (n6g_r7,
         // patches/theme_store_netlog.py) for the owner's "No Data" log; the next public build goes back to n6g_r6.
         // Send to the OneOS team (0.4.29, both editions): the report service's
